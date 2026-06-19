@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard UNEMI - Análisis de Datos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            letter-spacing: 0.5px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: slideUp 0.6s ease;
+            border-top: 5px solid #FFA500;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+        }
+
+        .card h2 {
+            color: #1a3a52;
+            margin-bottom: 25px;
+            font-size: 1.6em;
+            border-bottom: 3px solid #FFA500;
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 380px;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-top: 25px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(26, 58, 82, 0.3);
+            border-left: 4px solid #FFA500;
+        }
+
+        .stat-box:hover {
+            transform: scale(1.05);
+        }
+
+        .stat-box h3 {
+            font-size: 0.95em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .stat-box .value {
+            font-size: 2.2em;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table th {
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 3px solid #FFA500;
+        }
+
+        table td {
+            padding: 14px 15px;
+            border-bottom: 2px solid #f0f0f0;
+            font-size: 1em;
+        }
+
+        table tbody tr:hover {
+            background: linear-gradient(90deg, rgba(26, 58, 82, 0.05), rgba(44, 90, 160, 0.05));
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5aa0 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(26, 58, 82, 0.2);
+            border-top: 4px solid #FFA500;
+        }
+
+        .summary-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #1a3a52 0%, #2c5aa0 100%);
+            padding: 15px 0;
+            margin-bottom: 30px;
+            border-bottom: 4px solid #FFA500;
+            border-radius: 10px;
+        }
+
+        .navbar-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 20px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+            padding: 20px;
+            border-top: 3px solid #FFA500;
+            border-radius: 10px;
+        }
+
+        .download-btn {
+            background: #FFA500;
+            color: #1a3a52;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background: #FF9500;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 165, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            🎓 UNEMI - Universidad Estatal de Milagro
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard Interactivo</h1>
+            <p>Análisis Completo de Docentes y Estudiantes por Rango</p>
+        </header>
+
+        <div class="summary-row">
+            <div class="summary-card">
+                <h3>👨‍🏫 Total Docentes</h3>
+                <div class="number" id="sumDocentes">0</div>
+            </div>
+            <div class="summary-card">
+                <h3>👨‍🎓 Total Estudiantes</h3>
+                <div class="number" id="sumEstudiantes">0</div>
+            </div>
+            <div class="summary-card">
+                <h3>👥 Total General</h3>
+                <div class="number" id="sumTotal">0</div>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <!-- Gráfico de Barras Comparativo -->
+            <div class="card">
+                <h2><span class="emoji">📊</span> Comparativa por Rango</h2>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Líneas -->
+            <div class="card">
+                <h2><span class="emoji">📈</span> Tendencia</h2>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Pastel - Docentes -->
+            <div class="card">
+                <h2><span class="emoji">👨‍🏫</span> Distribución Docentes</h2>
+                <div class="chart-container">
+                    <canvas id="pieDocentes"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Pastel - Estudiantes -->
+            <div class="card">
+                <h2><span class="emoji">👨‍🎓</span> Distribución Estudiantes</h2>
+                <div class="chart-container">
+                    <canvas id="pieEstudiantes"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Área Apilada -->
+            <div class="card">
+                <h2><span class="emoji">📊</span> Área Acumulada</h2>
+                <div class="chart-container">
+                    <canvas id="areaChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Radar -->
+            <div class="card">
+                <h2><span class="emoji">🎯</span> Análisis Multidimensional</h2>
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla Detallada -->
+            <div class="card full-width">
+                <h2><span class="emoji">📋</span> Tabla Detallada de Datos</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rango</th>
+                            <th>Docentes</th>
+                            <th>Estudiantes</th>
+                            <th>Total</th>
+                            <th>% Docentes</th>
+                            <th>% Estudiantes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Estadísticas Detalladas -->
+            <div class="card full-width">
+                <h2><span class="emoji">📈</span> Estadísticas Generales</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <h3>Rango Docentes Máximo</h3>
+                        <div class="value" id="maxDocentes">0-9</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>Rango Estudiantes Máximo</h3>
+                        <div class="value" id="maxEstudiantes">0-9</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>Docentes en Rango Activo</h3>
+                        <div class="value" id="docentesActivos">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <h3>Estudiantes en Rango Activo</h3>
+                        <div class="value" id="estudiantesActivos">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🔄 Dashboard UNEMI • Datos interactivos y precisos</p>
+            <button class="download-btn" onclick="descargarExcel()">📥 Descargar Datos</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // Base de datos CON TODOS LOS DATOS
+        const datos = {
+            rangos: ['0-9', '10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70-79', '80-89', '90-100'],
+            docentes: [0, 0, 0, 0, 12, 18, 15, 3, 0, 0],
+            estudiantes: [0, 0, 0, 0, 0, 6, 8, 22, 32, 27]
+        };
+
+        const colores = {
+            principal: '#1a3a52',
+            secundario: '#2c5aa0',
+            acento: '#FFA500',
+            docentes: '#2c5aa0',
+            estudiantes: '#FFA500',
+            arcoiris: ['#1a3a52', '#2c5aa0', '#FFA500', '#3a6fa0', '#FFB84D', '#2d4a66', '#FF9500', '#1f2a3a', '#4a7aaa', '#FFB500']
+        };
+
+        let chartInstances = {};
+
+        // Inicializar todos los gráficos
+        function inicializar() {
+            generarGraficoBarras();
+            generarGraficoLineas();
+            generarGraficoPastelDocentes();
+            generarGraficoPastelEstudiantes();
+            generarGraficoArea();
+            generarGraficoRadar();
+            actualizarEstadisticas();
+            generarTabla();
+        }
+
+        // Gráfico de Barras
+        function generarGraficoBarras() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            chartInstances.bar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [
+                        {
+                            label: 'Docentes',
+                            data: datos.docentes,
+                            backgroundColor: '#2c5aa0',
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            hoverBackgroundColor: '#1f3f70'
+                        },
+                        {
+                            label: 'Estudiantes',
+                            data: datos.estudiantes,
+                            backgroundColor: '#FFA500',
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            hoverBackgroundColor: '#FF9500'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: { size: 13, weight: '600' }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 5, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Líneas
+        function generarGraficoLineas() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            chartInstances.line = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [
+                        {
+                            label: 'Docentes',
+                            data: datos.docentes,
+                            borderColor: '#2c5aa0',
+                            backgroundColor: 'rgba(44, 90, 160, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#2c5aa0',
+                            pointBorderColor: 'white',
+                            pointBorderWidth: 2,
+                            pointHoverRadius: 8,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Estudiantes',
+                            data: datos.estudiantes,
+                            borderColor: '#FFA500',
+                            backgroundColor: 'rgba(255, 165, 0, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#FFA500',
+                            pointBorderColor: 'white',
+                            pointBorderWidth: 2,
+                            pointHoverRadius: 8,
+                            borderWidth: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, padding: 20, font: { size: 13, weight: '600' } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 5, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Pastel Docentes
+        function generarGraficoPastelDocentes() {
+            const ctx = document.getElementById('pieDocentes').getContext('2d');
+            chartInstances.pieDoc = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [{
+                        data: datos.docentes,
+                        backgroundColor: colores.arcoiris,
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 15, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Pastel Estudiantes
+        function generarGraficoPastelEstudiantes() {
+            const ctx = document.getElementById('pieEstudiantes').getContext('2d');
+            chartInstances.pieEst = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [{
+                        data: datos.estudiantes,
+                        backgroundColor: colores.arcoiris,
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 15, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Área
+        function generarGraficoArea() {
+            const ctx = document.getElementById('areaChart').getContext('2d');
+            chartInstances.area = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [
+                        {
+                            label: 'Docentes',
+                            data: datos.docentes,
+                            backgroundColor: '#2c5aa0',
+                            borderRadius: 0,
+                            borderSkipped: false
+                        },
+                        {
+                            label: 'Estudiantes',
+                            data: datos.estudiantes,
+                            backgroundColor: '#FFA500',
+                            borderRadius: 0,
+                            borderSkipped: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'x',
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, padding: 20 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Radar
+        function generarGraficoRadar() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            chartInstances.radar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: datos.rangos,
+                    datasets: [
+                        {
+                            label: 'Docentes',
+                            data: datos.docentes,
+                            borderColor: '#2c5aa0',
+                            backgroundColor: 'rgba(44, 90, 160, 0.2)',
+                            pointBackgroundColor: '#2c5aa0',
+                            pointBorderColor: 'white',
+                            pointBorderWidth: 2,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Estudiantes',
+                            data: datos.estudiantes,
+                            borderColor: '#FFA500',
+                            backgroundColor: 'rgba(255, 165, 0, 0.2)',
+                            pointBackgroundColor: '#FFA500',
+                            pointBorderColor: 'white',
+                            pointBorderWidth: 2,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { padding: 20 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Actualizar Estadísticas
+        function actualizarEstadisticas() {
+            const totalDocentes = datos.docentes.reduce((a, b) => a + b, 0);
+            const totalEstudiantes = datos.estudiantes.reduce((a, b) => a + b, 0);
+            const totalGeneral = totalDocentes + totalEstudiantes;
+
+            document.getElementById('sumDocentes').textContent = totalDocentes;
+            document.getElementById('sumEstudiantes').textContent = totalEstudiantes;
+            document.getElementById('sumTotal').textContent = totalGeneral;
+
+            const maxDocIdx = datos.docentes.indexOf(Math.max(...datos.docentes));
+            document.getElementById('maxDocentes').textContent = datos.rangos[maxDocIdx];
+
+            const maxEstIdx = datos.estudiantes.indexOf(Math.max(...datos.estudiantes));
+            document.getElementById('maxEstudiantes').textContent = datos.rangos[maxEstIdx];
+
+            const docentesActivos = datos.docentes.filter(d => d > 0).length;
+            document.getElementById('docentesActivos').textContent = docentesActivos + ' rangos';
+
+            const estudiantesActivos = datos.estudiantes.filter(e => e > 0).length;
+            document.getElementById('estudiantesActivos').textContent = estudiantesActivos + ' rangos';
+        }
+
+        // Generar Tabla
+        function generarTabla() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            const totalDocentes = datos.docentes.reduce((a, b) => a + b, 0);
+            const totalEstudiantes = datos.estudiantes.reduce((a, b) => a + b, 0);
+            const totalGeneral = totalDocentes + totalEstudiantes;
+
+            for (let i = 0; i < datos.rangos.length; i++) {
+                const doc = datos.docentes[i];
+                const est = datos.estudiantes[i];
+                const total = doc + est;
+                const porcDoc = totalGeneral > 0 ? ((doc / totalGeneral) * 100).toFixed(1) : 0;
+                const porcEst = totalGeneral > 0 ? ((est / totalGeneral) * 100).toFixed(1) : 0;
+
+                const row = `
+                    <tr>
+                        <td><strong>${datos.rangos[i]}</strong></td>
+                        <td>${doc}</td>
+                        <td>${est}</td>
+                        <td><strong>${total}</strong></td>
+                        <td>${porcDoc}%</td>
+                        <td>${porcEst}%</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            }
+        }
+
+        // Descargar Excel
+        function descargarExcel() {
+            const totalDocentes = datos.docentes.reduce((a, b) => a + b, 0);
+            const totalEstudiantes = datos.estudiantes.reduce((a, b) => a + b, 0);
+            const totalGeneral = totalDocentes + totalEstudiantes;
+
+            const datosExcel = [];
+            datosExcel.push(['UNEMI - Universidad Estatal de Milagro']);
+            datosExcel.push(['Reporte de Docentes y Estudiantes']);
+            datosExcel.push(['']);
+            datosExcel.push(['Rango', 'Docentes', 'Estudiantes', 'Total', '% Docentes', '% Estudiantes']);
+
+            for (let i = 0; i < datos.rangos.length; i++) {
+                const doc = datos.docentes[i];
+                const est = datos.estudiantes[i];
+                const total = doc + est;
+                const porcDoc = totalGeneral > 0 ? ((doc / totalGeneral) * 100).toFixed(1) : 0;
+                const porcEst = totalGeneral > 0 ? ((est / totalGeneral) * 100).toFixed(1) : 0;
+                datosExcel.push([datos.rangos[i], doc, est, total, porcDoc, porcEst]);
+            }
+
+            datosExcel.push(['']);
+            datosExcel.push(['TOTALES', totalDocentes, totalEstudiantes, totalGeneral, '100%', '100%']);
+
+            const workbook = XLSX.utils.book_new();
+            const worksheet = XLSX.utils.aoa_to_sheet(datosExcel);
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Datos');
+            XLSX.writeFile(workbook, 'UNEMI_Dashboard_Datos.xlsx');
+        }
+
+        window.addEventListener('load', inicializar);
+    </script>
+</body>
+</html>
